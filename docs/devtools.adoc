@@ -30,3 +30,34 @@ For example an URL to connect to current page websocket would be:
 ```
 ws://selenwright.example.com:4444/devtools/<session-id>/page
 ```
+
+=== Attach Playwright to a Selenium Chrome session
+
+For a running Selenium Chrome session with the CDP relay enabled, use its WebDriver session ID and the browser-level `/browser` endpoint. Pass the complete WebSocket URL to `chromium.connectOverCDP()`:
+On an authenticated grid, send an authorized identity using Playwright's `headers` option. See <<Authentication and Authorization>> for bearer token and Basic authentication settings.
+
+[source,bash]
+----
+export CDP_URL="ws://127.0.0.1:4444/devtools/${SELENIUM_SESSION_ID}/browser"
+----
+
+[source,javascript]
+----
+import { chromium } from "playwright";
+
+const endpoint = process.env.CDP_URL;
+if (!endpoint) throw new Error("Set CDP_URL to a browser WebSocket endpoint");
+
+const browser = await chromium.connectOverCDP(endpoint);
+try {
+  const [context] = browser.contexts();
+  const [page] = context.pages();
+  if (page) console.log(await page.title());
+} finally {
+  await browser.close();
+}
+----
+
+The attached Playwright client reads the existing Chrome context. Closing the connected client leaves the Selenium session available to its owner. Keep the WebDriver teardown, such as `driver.quit()`, in the code that created the session.
+
+For a browser that is already running on an external service, set `CDP_URL` directly to the browser-level WebSocket URL it provides. See https://cloudbrowser.tv/docs/connections[Cloudbrowser's connection guide] for an authenticated `wss://` example. Keep credential-bearing endpoints private and out of test logs.
